@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Меню</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--text:#1c1e21;--mute:#6b7280;--line:#d9dce1;--acc:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#15171a;--card:#202327;--text:#eceef0;--mute:#9ca3af;--line:#363a40;--acc:#3b82f6}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:10px}
+h1{font-size:22px;margin:6px 0}
+p{margin:6px 0;font-size:14px}
+a.item,.item{display:block;width:100%;margin:10px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mute);text-decoration:none}
+a.item{background:var(--acc);border-color:var(--acc);color:#fff;font-size:20px;font-weight:600;padding:26px 16px}
+.wrap{background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;table-layout:fixed;border-collapse:collapse}
+th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute)}
+td{font-size:17px}
+small{display:block;font-size:12px;color:var(--mute)}
+input{width:100%;padding:6px 4px;font:inherit;font-size:16px;text-align:right;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+button{font:inherit;padding:10px 14px;margin:0 6px 10px 0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer}
+button.main{width:100%;background:var(--acc);border-color:var(--acc);color:#fff}
+.back{color:var(--acc);text-decoration:none}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<section id="menu">
+  <h1>Меню</h1>
+  <a class="item" href="#gen">Генерация чисел</a>
+  <!-- Будущие разделы: замените div на <a class="item" href="..."> -->
+  <div class="item">Раздел 2 (скоро)</div>
+  <div class="item">Раздел 3 (скоро)</div>
+  <div class="item">Раздел 4 (скоро)</div>
+</section>
+
+<section id="gen" hidden>
+  <a class="back" href="#">← Меню</a>
+  <h1>Генерация чисел</h1>
+  <p>Три случайных значения в пределах ±1% от исходного и их отклонения.</p>
+  <button class="main" id="roll">Сгенерировать</button>
+  <div class="wrap"><table>
+    <thead><tr><th>Исходное</th><th>1</th><th>2</th><th>3</th></tr></thead>
+    <tbody id="body"></tbody>
+  </table></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const round = (x, d = 0) => Math.sign(x) * Math.round(Math.abs(x) * 10 ** d + 1e-9) / 10 ** d;
+const gen = a => a === '' ? [] : [0, 1, 2].map(() => round(a * (1 + Math.random() * 0.02 - 0.01)));
+const dev = (a, b) => b === undefined || !+a ? '—' : String(round((b - a) / a * 100, 2)).replace('.', ',');
+
+let rows;
+try { rows = JSON.parse(localStorage.getItem('gen-rows-v2')); } catch (e) {}
+if (!Array.isArray(rows)) rows = [500, 400, 400, 450, 450, 500, 600, 600].map(a => ({a, v: gen(a)}));
+
+function save() { try { localStorage.setItem('gen-rows-v2', JSON.stringify(rows)); } catch (e) {} }
+
+function fill(r, out) {
+  out.forEach((td, i) => {
+    const small = document.createElement('small');
+    const d = dev(r.a, r.v[i]);
+    small.textContent = d === '—' ? d : d + '%';
+    td.replaceChildren(String(r.v[i] ?? '—'), small);
+  });
+}
+
+function draw() {
+  $('body').innerHTML = '';
+  rows.forEach(r => {
+    const tr = $('body').insertRow();
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.inputMode = 'decimal';
+    input.value = r.a;
+    tr.insertCell().append(input);
+    const out = [0, 1, 2].map(() => tr.insertCell());
+    fill(r, out);
+    input.oninput = () => {
+      r.a = input.value === '' ? '' : +input.value;
+      r.v = gen(r.a);
+      fill(r, out);
+      save();
+    };
+  });
+  save();
+}
+
+$('roll').onclick = () => { rows.forEach(r => r.v = gen(r.a)); draw(); };
+function route() {
+  const isGen = location.hash === '#gen';
+  $('gen').hidden = !isGen;
+  $('menu').hidden = isGen;
+}
+addEventListener('hashchange', route);
+route();
+draw();
+</script>
+</body>
+</html>
