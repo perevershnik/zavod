@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Журнал контролю готової продукції</title>
+<style>
+:root{color-scheme:light dark;--text:#14213d;--mute:#56627a;--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.8);--acc:#2f5bea;--good:#12733a;--bad:#c81e1e;--bg:#dfe7f5;--a:#a9c4ff;--b:#ffd9a8}
+@media(prefers-color-scheme:dark){:root{--text:#eef2fb;--mute:#a7b1c6;--glass:rgba(255,255,255,.08);--edge:rgba(255,255,255,.16);--good:#55e08a;--bad:#ff7b7b;--bg:#0e1424;--a:#243f86;--b:#5a3b2a}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--text);font:14px/1.3 system-ui,-apple-system,sans-serif;background:radial-gradient(circle at 10% 10%,var(--a),transparent 55%),radial-gradient(circle at 90% 90%,var(--b),transparent 55%),var(--bg) fixed}
+main{max-width:520px;margin:auto;padding:12px}
+#menu{min-height:calc(100vh - 24px);min-height:calc(100dvh - 24px);display:flex;flex-direction:column;justify-content:center;text-align:center}
+h1{font-size:19px;line-height:1.2;margin:8px 0 12px;text-align:center}
+#menu h1{font-size:34px;margin-bottom:20px}
+.item,.back,.card,button{border:1px solid var(--edge);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);box-shadow:0 6px 24px rgba(20,33,61,.1)}
+.item{display:block;margin:6px 0;padding:18px;border-radius:20px;background:var(--glass);color:var(--mute);text-decoration:none}
+a.item{color:var(--text);font-size:18px;font-weight:650;padding:24px 18px}
+.back{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:16px;background:var(--glass);color:var(--text);text-decoration:none;font-size:17px;font-weight:600}
+button{width:100%;min-height:48px;border-radius:16px;background:var(--acc);color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer}
+a:active,button:active{transform:scale(.98)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bottom{position:sticky;bottom:0;display:grid;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+#list{display:grid;gap:6px}
+.card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:16px;background:var(--glass)}
+.product{min-width:0;flex:1}
+.card b{display:block;font-size:13px;overflow-wrap:anywhere}
+.result{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.weight{font-size:16px;font-weight:700}
+.dev{font-size:12px;font-weight:700}
+.good{color:var(--good)}.bad{color:var(--bad)}.zero{color:var(--mute)}
+#gen,#dough{min-height:calc(100vh - 24px);min-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+.bottom{margin-top:auto}
+/* Журнал маси: назва зліва, 7 чисел (4+3), під ними середня та похибка */
+#dough{position:fixed;inset:0;max-width:520px;margin:auto;display:flex;flex-direction:column;overflow:hidden;padding:calc(4px + env(safe-area-inset-top,0px)) 6px calc(4px + env(safe-area-inset-bottom,0px))}
+#dough h1{font-size:14px;line-height:1.15;margin:2px 0 5px}
+#doughList{flex:1;min-height:0;display:grid;grid-template-rows:repeat(8,minmax(0,1fr));gap:3px}
+.dough-card{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;gap:1px 8px;padding:2px 8px;border-radius:10px;min-height:0;overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}
+.dough-title{grid-column:1;grid-row:1/3;font-weight:750;font-size:12px;line-height:1.15}
+.dough-title small{display:block;font-size:11px;font-weight:500;color:var(--mute)}
+.samples{grid-column:2;grid-row:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 3px}
+.sample{text-align:center;border-radius:5px;background:rgba(127,127,127,.12);font-size:14px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+.dough-summary{grid-column:2;grid-row:2;display:flex;justify-content:flex-start;gap:14px;font-size:10px;line-height:1.2;white-space:nowrap}
+.dough-card .dough-summary b{display:inline;font-size:11px}
+#dough .bottom{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px 0 0;position:static}
+#dough .bottom button,#dough .back{min-height:40px;font-size:14px;border-radius:12px}
+@media(max-height:620px){#dough h1{font-size:12px;margin:0 0 3px}#doughList{gap:2px}.dough-card{padding:0 6px;gap:0 6px}.dough-title{font-size:10px}.dough-title small{font-size:9px}.sample{font-size:12px;line-height:1.1}.samples{gap:1px 2px}.dough-summary{font-size:9px;line-height:1.1}.dough-card .dough-summary b{font-size:10px}#dough .bottom button,#dough .back{min-height:32px}}
+/* Кнопки першого журналу як у другому */
+#gen .bottom{grid-template-columns:1fr 1fr;gap:6px}
+#gen .bottom button,#gen .back{min-height:40px;font-size:14px;border-radius:12px}
+@media(max-height:620px){#gen .bottom button,#gen .back{min-height:32px}}
+[hidden],#menu[hidden],#gen[hidden],#dough[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<section id="menu">
+  <h1><span aria-hidden="true">🍞</span> Меню</h1>
+  <a class="item t1" href="#gen"><span class="icon" aria-hidden="true">🥖</span><span>Журнал контролю готової продукції</span></a>
+  <a class="item t2" href="#dough"><span class="icon" aria-hidden="true">⚖️</span><span>Журнал контролю маси тістових заготовок</span></a>
+  <a class="item t3" href="#oven"><span class="icon" aria-hidden="true">🔥</span><span>Журнал контролю робочих параметрів печей</span></a>
+  <a class="item t4" href="#water"><span class="icon" aria-hidden="true">💧</span><span>Фактичне дозування води в тісто</span></a>
+  <a class="item t5" href="#starter"><span class="icon" aria-hidden="true">🫙</span><span>Розрахунок поживної суміші</span></a>
+  <p class="version">Version 1.1<br>© Vladislav S. 2026</p>
+</section>
+<section id="gen" hidden>
+  <h1>Журнал контролю готової продукції</h1>
+  <div id="list"></div>
+  <div class="bottom">
+  <div class="controls">
+    <button id="generate" type="button">↻ Згенерувати</button>
+  </div>
+  <a class="back" href="#">← Назад до меню</a>
+  </div>
+</section>
+<section id="dough" hidden>
+  <h1>Журнал контролю маси тістових заготовок</h1>
+  <div class="dough-head" aria-hidden="true"><span>Середня, гр.</span><span>Похибка, гр.</span></div>
+  <div id="doughList"></div>
+  <div class="bottom">
+    <button id="doughGenerate" type="button">↻ Згенерувати</button>
+    <a class="back" href="#">← Назад до меню</a>
+  </div>
+</section>
+<section id="oven" hidden>
+  <h1>Журнал контролю робочих параметрів печей</h1>
+  <div id="ovenList"></div>
+  <div class="bottom">
+    <button id="ovenGenerate" type="button">↻ Згенерувати</button>
+    <a class="back" href="#">← Назад до меню</a>
+  </div>
+</section>
+<section id="water" hidden>
+  <h1>Фактичне дозування води в тісто</h1>
+  <label class="card water-norm">Вода на 100 кг борошна, л<input id="waterNorm" type="text" inputmode="decimal" autocomplete="off" maxlength="6"></label>
+  <div class="water-row water-head"><span>Продукція</span><span>Борошно, кг</span><span>Вода, л</span><span>Закваска, л</span></div>
+  <div id="waterList"></div>
+  <div class="bottom">
+    <a class="back" href="#">← Назад до меню</a>
+  </div>
+</section>
+<section id="starter" hidden>
+  <h1>Розрахунок поживної суміші</h1>
+  <div class="starter-inputs">
+    <label class="card">Поживна суміш, кг<input id="starterMass" type="text" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="0"></label>
+    <label class="card">Вологість, %<input id="starterWet" type="text" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="0"></label>
+  </div>
+  <div class="vat">
+    <div class="vat-water"><span>Вода</span><p><output id="starterWater">—</output> л</p></div>
+    <div class="vat-flour"><span>Борошно</span><p><output id="starterFlour">—</output> кг</p></div>
+  </div>
+  <p id="starterNote" role="status"></p>
+  <div class="bottom">
+    <a class="back" href="#">← Назад до меню</a>
+  </div>
+</section>
+</main>
+
+<style>
+/* Журнал печей: назва окремо ліворуч, три діапазони посередині, три значення праворуч */
+#oven{position:fixed;inset:0;max-width:520px;margin:auto;display:flex;flex-direction:column;overflow:hidden;padding:calc(4px + env(safe-area-inset-top,0px)) 7px calc(4px + env(safe-area-inset-bottom,0px))}
+#oven h1{font-size:14px;line-height:1.15;margin:2px 0 5px}
+#ovenList{flex:1;min-height:0;display:grid;grid-template-rows:repeat(7,minmax(0,1fr));gap:3px}
+.oven-card{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:5px;padding:3px 6px;border-radius:10px;min-height:0;overflow:hidden;backdrop-filter:none;-webkit-backdrop-filter:none}
+.oven-title{grid-column:1;grid-row:1;font-size:11px;line-height:1.12;font-weight:750;overflow-wrap:anywhere;padding-right:2px}
+.oven-ranges,.oven-values{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:2px;min-height:0;align-self:stretch}
+.oven-ranges{grid-column:2;grid-row:1}
+.oven-values{grid-column:3;grid-row:1}
+.oven-range,.oven-value{display:flex;align-items:center;justify-content:center;border-radius:5px;background:rgba(127,127,127,.12);font-size:clamp(11px,3.4vw,14px);line-height:1.05;font-weight:650;font-variant-numeric:tabular-nums;padding:1px 2px;white-space:nowrap}
+.oven-values .oven-value{font-size:clamp(13px,3.8vw,16px);font-weight:800}
+#oven .bottom{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px 0 0;position:static}
+#oven .bottom button,#oven .back{min-height:40px;font-size:14px;border-radius:12px}
+@media(max-height:620px){#oven h1{font-size:12px;margin:0 0 3px}#ovenList{gap:2px}.oven-card{padding:1px 4px;gap:3px}.oven-title{font-size:9px}.oven-range,.oven-value{font-size:10px;padding:0 1px}.oven-values .oven-value{font-size:12px}#oven .bottom button,#oven .back{min-height:32px}}
+@media(max-width:360px){.oven-card{grid-template-columns:minmax(0,27%) minmax(0,1fr) minmax(0,1fr);gap:3px}.oven-title{font-size:10px}}
+/* Стовпчик «Тривалість випікання» */
+.oven-card,.oven-head{grid-template-columns:minmax(0,28%) minmax(0,1fr) minmax(0,1fr) 58px}
+.oven-head{display:grid;gap:5px;padding:0 7px 3px;font-size:9px;line-height:1.1;font-weight:700;text-align:center}
+.oven-head span{grid-column:4}
+.oven-time{grid-column:4;grid-row:1;align-self:stretch;display:flex;align-items:center;justify-content:center;border-radius:5px;background:rgba(127,127,127,.12);font-size:12px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:360px){.oven-head{gap:3px;padding:0 5px 3px}}
+@media(max-height:620px){.oven-head{gap:3px;padding:0 5px 2px;font-size:8px}.oven-time{font-size:11px}}
+/* Час виходу зліва */
+.oven-card{grid-template-columns:38px minmax(0,1.15fr) minmax(0,1fr) minmax(0,.8fr) 52px;gap:4px;padding-left:4px;padding-right:4px}
+.oven-clock{grid-column:1;grid-row:1;font-size:12px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.oven-title{grid-column:2}
+.oven-ranges{grid-column:3}
+.oven-values{grid-column:4}
+.oven-time{grid-column:5;font-size:11px}
+@media(max-height:620px){.oven-clock{font-size:10px}.oven-time{font-size:10px}}
+/* Час тонко праворуч від назви, назва жирна */
+.oven-card{grid-template-columns:minmax(0,1.15fr) 30px minmax(0,1fr) minmax(0,.8fr) 52px}
+.oven-title{grid-column:1;font-weight:900;font-size:12px}
+.oven-clock{grid-column:2;font-size:10px;font-weight:300}
+@media(max-height:620px){.oven-title{font-size:10px}.oven-clock{font-size:9px}}
+/* Готова продукція: спочатку вага, праворуч відхилення */
+#gen .result{display:grid;grid-template-columns:auto 58px;align-items:center;gap:8px}
+#gen .dev{font-size:13px}
+/* Головне меню: картки зі значками */
+#menu h1{font-size:30px;font-weight:850;margin:0 0 14px}
+#menu .item{display:flex;align-items:center;gap:12px;margin:5px 0;padding:12px;border-radius:18px;text-align:left;line-height:1.2}
+#menu a.item{font-size:16px;padding:14px 12px;border-left:5px solid var(--tone)}
+#menu a.item::after{content:"›";margin-left:auto;font-size:26px;color:var(--tone)}
+.icon{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;font-size:25px;background:color-mix(in srgb,var(--tone,#8a93a6) 20%,transparent)}
+.t1{--tone:#e08a1e}.t2{--tone:#2f5bea}.t3{--tone:#e2492f}
+#menu .soon{opacity:.6;border-style:dashed;font-size:14px}
+/* Підсвічування вибраного ряду */
+.oven-card,.dough-card,.water-card,#gen .card{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.oven-card.selected,.dough-card.selected,.water-card.selected,#gen .card.selected{background:rgba(255,190,40,.32);border-color:#e08a1e;box-shadow:inset 0 0 0 2px #e08a1e}
+/* Номінальна вага рівним стовпчиком */
+#gen .card{padding-left:9px;padding-right:9px}
+#gen .product{display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;gap:6px}
+#gen .product{padding-right:30px}
+#gen .nominal{text-align:right;white-space:nowrap;font-size:13px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+#gen .result{grid-template-columns:58px 58px;gap:6px}
+/* Журнал маси: окремі стовпчики «Середня» і «Похибка» праворуч */
+.dough-card,.dough-head{display:grid;grid-template-columns:76px minmax(0,1fr) 46px 42px;gap:4px}
+.dough-card{grid-template-rows:auto;padding:2px 5px}
+.dough-head{padding:0 6px 3px;font-size:10px;line-height:1.1;font-weight:700;text-align:center}
+.dough-head span:first-child{grid-column:3}
+.dough-title{grid-row:1;font-size:11px}
+.dough-summary{grid-column:3/5;grid-row:1;align-self:stretch;display:grid;grid-template-columns:46px 42px;gap:4px}
+.dough-summary span{display:flex;align-items:center;justify-content:center;border-radius:5px;background:rgba(127,127,127,.12)}
+.dough-card .dough-summary b{font-size:15px}
+@media(max-height:620px){.dough-head{font-size:9px;padding-bottom:2px}.dough-card{padding:1px 5px}.dough-title{font-size:10px}.dough-card .dough-summary b{font-size:13px}}
+/* Дозування води та закваски */
+.t4{--tone:#0e9bb5}
+#water{min-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+#water h1{font-size:16px}
+#waterList{display:grid;gap:5px}
+.water-row{display:grid;grid-template-columns:minmax(0,1fr) 72px 58px 62px;gap:4px;align-items:center}
+.water-head{padding:0 7px 5px;font-size:10px;font-weight:700;text-align:center}
+.water-card{padding:6px;border-radius:12px;backdrop-filter:none;-webkit-backdrop-filter:none}
+.water-card b{font-size:12px}
+.water-card input,.water-norm input{width:100%;min-width:0;height:40px;padding:0 2px;border:1px solid var(--mute);border-radius:8px;background:var(--glass);color:var(--text);font:700 16px system-ui,sans-serif;text-align:center}
+.water-norm{margin-bottom:8px;font-weight:750;font-size:14px}
+.water-norm input{width:80px;flex:none}
+.water-card input:focus,.water-norm input:focus{outline:3px solid var(--acc);outline-offset:0}
+.water-card output{text-align:center;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#water .back{min-height:40px;font-size:14px;border-radius:12px}
+/* Розрахунок закваски */
+.t5{--tone:#3d9a4a}
+#starter{min-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+.starter-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.starter-inputs label{flex-direction:column;justify-content:flex-start;padding:12px 10px;border-radius:20px;font-weight:750;font-size:14px}
+.starter-inputs input{width:100%;height:64px;border:0;border-radius:10px;background:rgba(127,127,127,.12);color:var(--text);font:850 30px system-ui,sans-serif;text-align:center}
+.starter-inputs input:focus{outline:3px solid var(--acc);outline-offset:0}
+.vat{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;overflow:hidden;border:3px solid var(--mute);border-top-width:8px;border-radius:14px 14px 48px 48px}
+.vat>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:220px;color:#14213d;font-size:17px;font-weight:750}
+.vat p{margin:0;font-size:22px}
+.vat output{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums}
+.vat-water{background:#a8d8f5}
+.vat-flour{background:#f5dca6;order:-1}
+#starterNote{color:var(--bad);text-align:center;font-weight:700}
+[hidden],#menu[hidden],#gen[hidden],#dough[hidden],#oven[hidden],#water[hidden],#starter[hidden]{display:none}
+/* Кнопка очищення поля */
+.field{position:relative;display:block;min-width:0}
+.water-norm .field{width:110px;flex:none}
+.starter-inputs .field{width:100%}
+.field input,.water-norm .field input{width:100%;padding:0 24px}
+.starter-inputs .field input{padding:0 32px}
+.field button{position:absolute;right:0;top:50%;transform:translateY(-50%);width:26px;min-height:36px;height:36px;padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--mute);font-size:22px;line-height:1}
+.field button:active{transform:translateY(-50%) scale(.9)}
+.water-card .field input{padding:0 20px 0 4px}
+.version{margin:16px 0 0;padding-bottom:env(safe-area-inset-bottom,0px);font-size:12px;color:var(--mute);text-align:center}
+</style>
+<script>
+const $ = id => document.getElementById(id);
+// Перші шість виробів: відхилення у відсотках. Останні три: у грамах.
+const products = [
+  ['Батон звич.', 500, '%'],
+  ['Батон звич.', 400, '%'],
+  ['Батон гірчичний', 400, '%'],
+  ['Хліб улюбленний', 450, '%'],
+  ['Батон молочний', 450, '%'],
+  ['Хліб злаковий', 450, '%'],
+  ['Хліб пікантний', 500, 'г'],
+  ['Хліб орільський', 600, 'г'],
+  ['Хліб солодовий', 600, 'г']
+];
+let records = {};
+try { records = JSON.parse(localStorage.getItem('finishedGoodsJournal') || '{}'); } catch (_) { records = {}; }
+function save(){ try { localStorage.setItem('finishedGoodsJournal', JSON.stringify(records)); } catch (_) {} }
+function today(){ const d=new Date(); return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+function makeRow(norm){ return Math.round(norm*(1+(Math.random()*0.02-0.01))); }
+function generate(){
+  const day=today();
+  records[day]=products.map(([,norm])=>makeRow(norm));
+  save(); draw();
+}
+function deviation(weight,norm,unit){
+  const delta=weight-norm;
+  const value=unit==='г' ? delta : Math.round(delta/norm*10000)/100;
+  const sign=value>0?'+':'';
+  const cls=value>0?'good':value<0?'bad':'zero';
+  const formatted=(Number.isInteger(value)?String(value):value.toFixed(2)).replace('.',',');
+  return {text:sign+formatted+(unit==='г'?' гр.':'%'),cls};
+}
+function draw(){
+  const rows=records[today()];
+  $('list').replaceChildren(...products.map(([name,norm,unit],index)=>{
+    const card=document.createElement('div'); card.className='card';
+    const product=document.createElement('div'); product.className='product';
+    const title=document.createElement('b'); title.textContent=name;
+    const nominal=document.createElement('span'); nominal.className='nominal'; nominal.textContent=norm+' гр.';
+    product.append(title,nominal);
+    const cell=document.createElement('div'); cell.className='result';
+    const weight=document.createElement('div'); weight.className='weight';
+    const out=document.createElement('div'); out.className='dev';
+    if(rows && rows[index]!==undefined && rows[index]!==null){
+      const value=rows[index]; const d=deviation(value,norm,unit);
+      weight.textContent=value+' гр.'; out.textContent=d.text; out.classList.add(d.cls);
+    } else { weight.textContent='—'; out.textContent='—'; out.classList.add('zero'); }
+    cell.append(weight,out); card.append(product,cell); return card;
+  }));
+}
+// При першому відкритті за день автоматично створюється вибірка.
+const saved=records[today()];
+if(!Array.isArray(saved) || saved.length!==products.length || Array.isArray(saved[0])) generate();
+$('generate').addEventListener('click',generate);
+
+// Другий журнал: сім вимірювань для кожного виду продукції.
+const doughProducts = [
+  ['Батон звичайний',560],
+  ['Батон молочний',510],
+  ['Батон 0,4',460],
+  ['Хліб орільський',670],
+  ['Хліб солодовий',670],
+  ['Хліб пікантний',560],
+  ['Хліб злаковий',510],
+  ['Хліб улюбленний',510]
+];
+let doughRecords={};
+try { doughRecords=JSON.parse(localStorage.getItem('doughPiecesJournal')||'{}'); } catch (_) { doughRecords={}; }
+function saveDough(){try{localStorage.setItem('doughPiecesJournal',JSON.stringify(doughRecords));}catch(_){}}
+function generateDough(){
+  const day=today();
+  doughRecords[day]=doughProducts.map(([,norm])=>Array.from({length:7},()=>norm-5+Math.floor(Math.random()*11)));
+  saveDough();drawDough();
+}
+function drawDough(){
+  const rows=doughRecords[today()];
+  $('doughList').replaceChildren(...doughProducts.map(([name,norm],index)=>{
+    const card=document.createElement('div');card.className='card dough-card';
+    const title=document.createElement('div');title.className='dough-title';title.textContent=name;const normLine=document.createElement('small');normLine.textContent=norm+' гр.';title.append(normLine);
+    card.append(title);
+    const samples=document.createElement('div');samples.className='samples';
+    const values=rows&&Array.isArray(rows[index])?rows[index]:null;
+    for(let i=0;i<7;i++){
+      const sample=document.createElement('div');sample.className='sample';
+      sample.textContent=values&&values[i]!==undefined?values[i]:'—';
+      samples.append(sample);
+    }
+    card.append(samples);
+    const summary=document.createElement('div');summary.className='dough-summary';
+    const avg=document.createElement('span');const dev=document.createElement('span');
+    if(values&&values.length===7){
+      const average=Math.round(values.reduce((a,b)=>a+b,0)/7);
+      const difference=average-norm;
+      avg.innerHTML='<b>'+average+'</b>';
+      dev.className=difference>0?'good':difference<0?'bad':'zero';
+      dev.innerHTML='<b>'+(difference>0?'+':'')+difference+'</b>';
+    }else{avg.textContent='—';dev.textContent='—';dev.className='zero';}
+    summary.append(avg,dev);card.append(summary);return card;
+  }));
+}
+const doughSaved=doughRecords[today()];
+if(!Array.isArray(doughSaved)||doughSaved.length!==doughProducts.length||!Array.isArray(doughSaved[0])||doughSaved[0].length!==7)generateDough();
+$('doughGenerate').addEventListener('click',generateDough);
+
+// Третій журнал: три робочі параметри печі для кожного виду продукції.
+const ovenProducts = [
+  ['Хліб орільський 0,6\u00a0кг', [[215,225],[240,250],[225,230]]],
+  ['Батон звичайний 0,5\u00a0кг', [[215,220],[235,245],[220,235]]],
+  ['Батон звичайний 0,4\u00a0кг', [[210,215],[235,245],[210,215]]],
+  ['Батон гірчичний 0,4\u00a0кг', [[210,220],[235,245],[225,230]]],
+  ['Хліб пікантний 0,5\u00a0кг', [[210,215],[235,245],[215,225]]],
+  ['Батон молочний 0,450\u00a0кг', [[210,215],[235,245],[215,225]]],
+  ['Хліб улюбленний 0,450\u00a0кг', [[210,215],[235,245],[215,225]]]
+];
+let ovenRecords={};
+try { ovenRecords=JSON.parse(localStorage.getItem('ovenParametersJournal')||'{}'); } catch (_) { ovenRecords={}; }
+function saveOven(){try{localStorage.setItem('ovenParametersJournal',JSON.stringify(ovenRecords));}catch(_){}}
+// Перші два вироби: близько 22:35 та 22:50 (±5 хв), далі інтервал 15–25 хв, не пізніше 00:30.
+let ovenTimes={};
+try { ovenTimes=JSON.parse(localStorage.getItem('ovenTimesJournal')||'{}'); } catch (_) { ovenTimes={}; }
+function makeTimes(){
+  const limit=24*60+30;
+  const near=m=>m-5+Math.floor(Math.random()*11);
+  let times;
+  do{
+    times=[near(22*60+35),near(22*60+50)];
+    while(times.length<ovenProducts.length) times.push(times[times.length-1]+15+Math.floor(Math.random()*11));
+  }while(times[times.length-1]>limit);
+  return times;
+}
+function clock(m){return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function generateTimes(){
+  ovenTimes={[today()]:makeTimes()};
+  try{localStorage.setItem('ovenTimesJournal',JSON.stringify(ovenTimes));}catch(_){}
+}
+function isLight(name){return parseFloat(name.match(/0,\d+/)[0].replace(',','.'))<0.5;}
+function midLimit(name){return isLight(name)?239:243;}
+// Батон 0,5 та хліб пікантний: середня температура не нижче 238.
+function midFloor(name){return (name.startsWith('Батон')&&name.includes('0,5'))||name.startsWith('Хліб пікантний')?238:0;}
+function generateOven(){
+  generateTimes();
+  const day=today();
+  // Середня (друга) температура: до 500 гр. не вище 239, від 500 гр. не вище 243.
+  ovenRecords[day]=ovenProducts.map(([name,ranges])=>ranges.map(([min,max],j)=>{
+    const top=j===1?Math.min(max,midLimit(name)):max;
+    const low=j===1?Math.max(min,midFloor(name)):min;
+    return low+Math.floor(Math.random()*(top-low+1));
+  }));
+  saveOven();drawOven();
+}
+function drawOven(){
+  const rows=ovenRecords[today()];
+  $('ovenList').replaceChildren(...ovenProducts.map(([name,ranges],index)=>{
+    const card=document.createElement('div');card.className='card oven-card';
+    const title=document.createElement('div');title.className='oven-title';title.textContent=name;
+    const rangeColumn=document.createElement('div');rangeColumn.className='oven-ranges';
+    const valueColumn=document.createElement('div');valueColumn.className='oven-values';
+    ranges.forEach(([min,max],j)=>{
+      const range=document.createElement('div');range.className='oven-range';range.textContent=min+'–'+max;
+      const value=document.createElement('div');value.className='oven-value';
+      value.textContent=rows&&rows[index]&&rows[index][j]!==undefined?rows[index][j]:'—';
+      rangeColumn.append(range);valueColumn.append(value);
+    });
+    const time=document.createElement('div');time.className='oven-time';
+    time.textContent=(index>=ovenProducts.length-2?'22–23':'24–25')+' хв';
+    const out=document.createElement('div');out.className='oven-clock';
+    out.textContent=clock(ovenTimes[today()][index]);
+    card.append(out,title,rangeColumn,valueColumn,time);return card;
+  }));
+}
+const ovenSaved=ovenRecords[today()];
+if(!Array.isArray(ovenSaved)||ovenSaved.length!==ovenProducts.length||!Array.isArray(ovenSaved[0])||ovenSaved[0].length!==3||ovenSaved.some((row,i)=>row[1]>midLimit(ovenProducts[i][0])||row[1]<midFloor(ovenProducts[i][0])))generateOven();
+if(!ovenTimes[today()]){generateTimes();}
+$('ovenGenerate').addEventListener('click',generateOven);
+// Дотик по ряду підсвічує його, повторний дотик знімає підсвічування.
+['ovenList','doughList','list'].forEach(id=>$(id).addEventListener('click',e=>{
+  const row=e.target.closest('.card');
+  if(!row)return;
+  const on=!row.classList.contains('selected');
+  $(id).querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
+  row.classList.toggle('selected',on);
+}));
+
+// Дозування: вода та закваска на фактичну кількість борошна.
+const waterProducts=['Батон звичайний 0,5','Батон молочний 0,450','Батон звичайний 0,4','Хліб орільський 0,6','Хліб солодовий 0,6','Хліб пікантний 0,5','Хліб злаковий 0,450','Хліб улюбленний 0,450'];
+const STARTER=8; // літрів закваски на 100 кг борошна
+const num=v=>parseFloat(v.replace(',','.'));
+const litres=v=>Number.isFinite(v)?String(Math.round(v*10)/10).replace('.',','):'—';
+function digitsOnly(el){
+  el.addEventListener('input',()=>{const [a,...r]=el.value.replace(/[^0-9.,]/g,'').replace(/\./g,',').split(',');el.value=r.length?a+','+r.join(''):a;});
+}
+const normInput=$('waterNorm');digitsOnly(normInput);normInput.value='';
+$('waterList').replaceChildren(...waterProducts.map(name=>{
+  const card=document.createElement('div');card.className='card water-card water-row';
+  const title=document.createElement('b');title.textContent=name;
+  const flour=document.createElement('input');flour.type='text';flour.inputMode='decimal';flour.autocomplete='off';flour.maxLength=6;flour.className='flour';flour.setAttribute('aria-label','Борошно, кг: '+name);
+  digitsOnly(flour);
+  flour.dataset.start=(name==='Батон звичайний 0,5'||name==='Батон звичайний 0,4')?'100':'';
+  flour.value=flour.dataset.start;
+  flour.addEventListener('focus',()=>setTimeout(()=>flour.select(),0));
+  const water=document.createElement('output'),starter=document.createElement('output');
+  const calc=()=>{water.textContent=litres(num(flour.value)*num(normInput.value)/100);starter.textContent=litres(num(flour.value)*STARTER/100);};
+  flour.addEventListener('input',calc);
+  normInput.addEventListener('input',calc);
+  calc();card.append(title,flour,water,starter);return card;
+}));
+
+// У дозуванні дотик по полю лише вибирає ряд, щоб підсвічування не зникало під час введення.
+$('waterList').addEventListener('click',e=>{
+  const row=e.target.closest('.card');
+  if(!row)return;
+  const on=e.target.closest('.field')||!row.classList.contains('selected');
+  $('waterList').querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
+  row.classList.toggle('selected',on);
+});
+
+// Закваска: борошно = (100 − вологість) × кількість / 86; вода = кількість − борошно.
+const starterMass=$('starterMass'),starterWet=$('starterWet');
+function calcStarter(){
+  const mass=num(starterMass.value),wet=num(starterWet.value);
+  const bad=Number.isFinite(wet)&&starterWet.value.length>1&&(wet<14||wet>100);
+  const ok=Number.isFinite(mass)&&wet>=14&&wet<=100;
+  const flour=ok?Math.round((100-wet)*mass/86):NaN;
+  $('starterFlour').textContent=litres(flour);
+  $('starterWater').textContent=litres(mass-flour);
+  $('starterNote').textContent=bad?'Вологість має бути від 14 до 100 %':'';
+}
+[starterMass,starterWet].forEach(el=>{digitsOnly(el);el.value='';el.addEventListener('input',calcStarter);});
+
+// Кнопка «×» у кожному полі введення.
+document.querySelectorAll('main input').forEach(input=>{
+  const box=document.createElement('span');box.className='field';
+  const clear=document.createElement('button');clear.type='button';clear.textContent='×';clear.setAttribute('aria-label','Очистити поле');
+  input.replaceWith(box);box.append(input,clear);
+  const sync=()=>{clear.hidden=!input.value;};
+  input.addEventListener('input',sync);
+  clear.addEventListener('click',()=>{input.value='';input.dispatchEvent(new Event('input'));input.focus();});
+  sync();
+});
+
+function route(){
+  const hash=location.hash;
+  const showGen=hash==='#gen',showDough=hash==='#dough',showOven=hash==='#oven',showWater=hash==='#water',showStarter=hash==='#starter';
+  $('starter').hidden=!showStarter;
+  $('water').hidden=!showWater;
+  $('gen').hidden=!showGen;$('dough').hidden=!showDough;$('oven').hidden=!showOven;
+  $('menu').hidden=showGen||showDough||showOven||showWater||showStarter;
+}
+addEventListener('hashchange',route); route(); draw();drawDough();drawOven();
+</script>
+</body>
+</html>
